@@ -24,8 +24,6 @@ from app.schemas import (
 from app.security import ensure_repo_permission, get_current_user, require_superadmin
 from app.storage import IStorageProvider, get_storage
 
-# Большинство операций — только суперадмин; исключения (пер-репозиторные права
-# ADMIN/DELETE) объявляют зависимости сами.
 router = APIRouter(prefix="/api")
 
 
@@ -57,7 +55,6 @@ async def create_repository(
 async def update_repository(
     repo_id: int, payload: RepositoryUpdate, user: User = Depends(get_current_user)
 ):
-    """Настройки репозитория: суперадмин или пер-репозиторное право ADMIN."""
     repo = await Repository.get_or_none(id=repo_id)
     if repo is None:
         raise HTTPException(status_code=404, detail="Repository not found")
@@ -85,14 +82,11 @@ async def delete_repository(
     repo = await Repository.get_or_none(id=repo_id)
     if repo is None:
         raise HTTPException(status_code=404, detail="Repository not found")
-    # Удаляем блобы, затем метаданные (пакеты и версии — каскадом)
     for pv in await PackageVersion.filter(package__repository=repo):
         await storage.delete_file(pv.storage_key)
     await repo.delete()
     await log_operator(actor, "repository.delete", f"repository {repo.name}")
 
-
-# --- Назначение ролей (пользователь + роль + репозиторий) ------------------------
 
 def _grant_out(grant: RepositoryAccess) -> AccessGrantOut:
     return AccessGrantOut(
@@ -154,8 +148,6 @@ async def delete_access(grant_id: int, actor: User = Depends(require_superadmin)
     )
 
 
-# --- Пакеты ----------------------------------------------------------------------
-
 @router.get("/repositories/{repo_id}/packages", response_model=list[PackageOut],
             dependencies=[Depends(require_superadmin)])
 async def list_packages(repo_id: int):
@@ -193,7 +185,6 @@ async def delete_package_version(
     user: User = Depends(get_current_user),
     storage: IStorageProvider = Depends(get_storage),
 ):
-    """Удаление версии: суперадмин или право DELETE на репозиторий."""
     pv = await PackageVersion.get_or_none(id=pv_id).prefetch_related("package__repository")
     if pv is None:
         raise HTTPException(status_code=404, detail="Package version not found")
@@ -203,7 +194,6 @@ async def delete_package_version(
 
     await storage.delete_file(pv.storage_key)
     await pv.delete()
-    # Пакет без единой версии не имеет смысла — убираем
     if not await PackageVersion.exists(package=pv.package):
         await pv.package.delete()
     await log_operator(

@@ -1,15 +1,3 @@
-"""Реализация npm Registry API поверх hosted/proxy репозиториев.
-
-Registry URL для клиента: http://<host>:8000/npm/<repo_name>/
-    npm login   --registry http://localhost:8000/npm/<repo>/   (PUT /-/user/…)
-    npm publish --registry …                                    (PUT /<package>)
-    npm install --registry …            (GET /<package> — packument, GET tarball)
-    npm search  --registry …                                    (GET /-/v1/search)
-
-Порядок регистрации роутов важен: сервисные пути ("-/…"), затем scoped-роуты
-(@scope/name), затем обычные — иначе catch-all сегменты перехватят чужие запросы.
-"""
-
 import asyncio
 import base64
 import contextlib
@@ -337,7 +325,6 @@ async def npm_search(
 
 # --- Single-flight: один файл качается с upstream максимум одним запросом ----------
 # Замок per-process; при нескольких нодах каждая качает максимум один раз
-# (честная межнодовая блокировка — через Redis, шаг 6 плана).
 
 _download_locks: dict[str, list] = {}  # key -> [asyncio.Lock, кол-во ожидающих]
 

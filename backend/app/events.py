@@ -1,11 +1,3 @@
-"""Публикация событий в RabbitMQ (best-effort).
-
-Если RABBITMQ_URL не задан — события отключены: публикация молча возвращает
-False, и вызывающий код использует синхронный фолбэк. Сбой брокера не должен
-ломать выдачу или публикацию пакетов — недостающие сканирования подберёт
-плановая перепроверка Jobber'а.
-"""
-
 import asyncio
 import json
 import logging
@@ -35,7 +27,6 @@ async def _get_channel() -> aio_pika.abc.AbstractChannel:
         settings = get_settings()
         _connection = await aio_pika.connect_robust(settings.rabbitmq_url, timeout=5)
         _channel = await _connection.channel()
-        # Очереди объявляет и издатель: сообщения не теряются, пока Jobber не поднялся
         await _channel.declare_queue(settings.scan_queue, durable=True)
         await _channel.declare_queue(settings.audit_queue, durable=True)
     return _channel
@@ -63,7 +54,6 @@ async def publish(queue_name: str, payload: dict) -> bool:
 async def publish_scan_task(
     package_version_id: int, repository_id: int, package_name: str, version: str
 ) -> bool:
-    """ArtifactStoredEvent: новый блоб сохранён — Jobber должен его проверить."""
     return await publish(
         get_settings().scan_queue,
         {

@@ -1,11 +1,3 @@
-"""MinioStorageProvider — общее блоб-хранилище через S3 API (MinIO/S3-совместимое).
-
-Реализует тот же IStorageProvider, что и LocalStorageProvider, поэтому
-бизнес-логика не меняется. Загрузка идёт потоково через multipart upload:
-файл никогда не собирается в памяти целиком, а недокачанные загрузки
-не становятся видимыми (multipart завершается только последним байтом).
-"""
-
 import asyncio
 import hashlib
 from typing import AsyncIterator
@@ -16,7 +8,6 @@ from botocore.exceptions import ClientError
 
 from app.storage.base import IStorageProvider, StoredBlob
 
-# S3 требует части multipart-загрузки минимум 5 MiB (кроме последней)
 PART_SIZE = 8 * 1024 * 1024
 DOWNLOAD_CHUNK = 1024 * 1024
 
@@ -69,7 +60,6 @@ class MinioStorageProvider(IStorageProvider):
                     await s3.create_bucket(Bucket=self._bucket)
                 except ClientError as exc:
                     code = exc.response.get("Error", {}).get("Code", "")
-                    # Параллельная нода могла создать бакет первой
                     if code not in ("BucketAlreadyOwnedByYou", "BucketAlreadyExists"):
                         raise
             self._bucket_ready = True

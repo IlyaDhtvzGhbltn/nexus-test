@@ -1,15 +1,3 @@
-"""Jobber — асинхронный воркер карантина.
-
-Потребляет из RabbitMQ:
-  - scan-tasks       — проверка новых артефактов Trivy (event-driven);
-  - download-audit   — запись журнала скачиваний (разгрузка бэкенда).
-
-Плюс плановый цикл: раз в RESCAN_INTERVAL_HOURS ставит в очередь версии,
-не сканированные дольше RESCAN_MAX_AGE_DAYS (перепроверка обновлёнными базами).
-
-Запуск: python -m app.jobber.main (отдельный контейнер, код общий с бэкендом).
-"""
-
 import asyncio
 import json
 import logging
@@ -39,8 +27,6 @@ async def _handle_scan(message: aio_pika.abc.AbstractIncomingMessage) -> None:
             return
         pv_id = payload.get("package_version_id")
         if pv_id is not None:
-            # Ошибка скана не роняет консьюмер: версия останется с last_scanned_at=NULL
-            # и будет подхвачена плановой перепроверкой
             await scan_package_version(pv_id)
 
 
@@ -58,8 +44,6 @@ async def _rescan_loop() -> None:
     while True:
         try:
             cutoff = datetime.now(timezone.utc) - timedelta(days=settings.rescan_max_age_days)
-            # UNKNOWN проверяется при каждом обходе (это «не имеет валидного вердикта»),
-            # CLEAN — только если скан старше rescan_max_age_days
             stale_ids = await PackageVersion.filter(
                 Q(quarantine_status=QuarantineStatus.UNKNOWN)
                 | (

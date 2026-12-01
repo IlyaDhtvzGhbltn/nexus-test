@@ -7,7 +7,6 @@ import tarfile
 
 def make_tgz(name: str, version: str, dependencies: dict,
              payload: bytes = b"console.log('hi');") -> bytes:
-    """Настоящий npm-tgz: package/package.json + package/index.js."""
     pj = json.dumps({
         "name": name,
         "version": version,
@@ -26,7 +25,6 @@ def make_tgz(name: str, version: str, dependencies: dict,
 
 
 def publish_body(name: str, version: str, tgz: bytes, deps: dict | None = None) -> dict:
-    """Тело PUT-запроса, которое шлёт npm publish (манифест + base64-вложение)."""
     filename = f"{name.split('/')[-1]}-{version}.tgz"
     return {
         "_id": name,

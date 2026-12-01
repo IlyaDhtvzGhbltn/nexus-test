@@ -22,7 +22,6 @@ AUDIT_CLEANUP_INTERVAL = 24 * 3600  # раз в сутки
 
 
 async def _audit_cleanup_loop() -> None:
-    """Чистка журналов аудита старше retention-срока (по умолчанию 90 дней)."""
     retention_days = max(1, get_settings().audit_retention_days)
     while True:
         try:
@@ -39,8 +38,6 @@ async def _audit_cleanup_loop() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # MVP: схема создаётся напрямую (generate_schemas). В продакшене — миграции aerich
-    # (aerich init -t app.db.TORTOISE_ORM && aerich init-db / upgrade).
     async with RegisterTortoise(app, config=TORTOISE_ORM, generate_schemas=True):
         await seed_initial_data()
         cleanup_task = asyncio.create_task(_audit_cleanup_loop())

@@ -1,12 +1,3 @@
-"""Сценарий полного конвейера карантина: RabbitMQ + Jobber + настоящий Trivy.
-
-Запускается как отдельный процесс (см. test_jobber_pipeline.py) — у него своё
-окружение с включённым RabbitMQ, не конфликтующее с основным набором тестов.
-
-Требования: доступный RabbitMQ (env RABBITMQ_URL), trivy в PATH или TRIVY_PATH,
-интернет при первом запуске (Trivy качает базу уязвимостей).
-"""
-
 import asyncio
 import hashlib
 import json
@@ -29,18 +20,18 @@ os.environ["JWT_SECRET"] = "test-secret-0123456789abcdef-0123456789"
 os.environ["INITIAL_ADMIN_PASSWORD"] = ADMIN_PW
 os.environ.setdefault("TRIVY_CACHE_DIR", os.path.join(tempfile.gettempdir(), "trivy-cache"))
 
-import httpx  # noqa: E402
-from tortoise import Tortoise  # noqa: E402
+import httpx
+from tortoise import Tortoise
 
-from app import events  # noqa: E402
-from app.audit import store_download_audit  # noqa: E402
-from app.config import get_settings  # noqa: E402
-from app.db import TORTOISE_ORM  # noqa: E402
-from app.jobber.scanner import scan_package_version  # noqa: E402
-from app.main import app  # noqa: E402
-from app.models import DownloadAuditLog, OperatorAuditLog  # noqa: E402
-from app.seed import seed_initial_data  # noqa: E402
-from helpers import make_tgz, publish_body  # noqa: E402
+from app import events
+from app.audit import store_download_audit
+from app.config import get_settings
+from app.db import TORTOISE_ORM
+from app.jobber.scanner import scan_package_version
+from app.main import app
+from app.models import DownloadAuditLog, OperatorAuditLog
+from app.seed import seed_initial_data
+from helpers import make_tgz, publish_body
 
 passed = 0
 
@@ -88,7 +79,6 @@ async def main() -> None:
         check("create repo", r.status_code == 201, r.text)
         repo_id = r.json()["id"]
 
-        # Чистый и заведомо уязвимый (реальный lodash 4.17.20) пакеты
         clean_tgz = make_tgz("mylib-internal", "1.0.0", {})
         r = await client.put("/npm/npm-hosted/mylib-internal",
                              json=publish_body("mylib-internal", "1.0.0", clean_tgz),
@@ -100,7 +90,6 @@ async def main() -> None:
                              json=publish_body("lodash", "4.17.20", vuln_tgz), headers=admin)
         check("publish vulnerable package", r.status_code == 201, r.text)
 
-        # 1. События о сохранённых артефактах — в очереди
         scan_msgs = await drain_queue(get_settings().scan_queue)
         by_name = {m["package_name"]: m for m in scan_msgs}
         check("scan events published", {"mylib-internal", "lodash"} <= set(by_name),
@@ -112,7 +101,6 @@ async def main() -> None:
         clean_pv_id = by_name["mylib-internal"]["package_version_id"]
         vuln_pv_id = by_name["lodash"]["package_version_id"]
 
-        # 2. Аудит скачивания через очередь
         r = await client.get("/npm/npm-hosted/mylib-internal/-/mylib-internal-1.0.0.tgz",
                              headers=admin)
         check("download works", r.status_code == 200)
@@ -126,7 +114,6 @@ async def main() -> None:
         r = await client.get("/api/audit/downloads?package=mylib-internal", headers=admin)
         check("audit row stored by jobber handler", len(r.json()) == 1, r.text)
 
-        # 3. Настоящее сканирование Trivy
         print("... running trivy (первый запуск качает базу уязвимостей, ~1-2 мин)")
         check("clean package -> CLEAN",
               await scan_package_version(clean_pv_id) == "CLEAN")
@@ -141,16 +128,13 @@ async def main() -> None:
               str(row["scan_findings"])[:300])
         check("last_scanned_at set", row["last_scanned_at"] is not None)
 
-        # 4. Вердикт сканера блокирует выдачу
         r = await client.get("/npm/npm-hosted/lodash/-/lodash-4.17.20.tgz", headers=admin)
         check("scanner quarantine blocks download", r.status_code == 403, r.text)
 
-        # 5. Решение сканера — в операторском журнале
         rows = await OperatorAuditLog.filter(action="scan.result")
         check("scan.result audited by 'jobber'",
               any(x.actor_login == "jobber" and "lodash@4.17.20" in x.target for x in rows))
 
-        # 6. Whitelist игнорируется сканером
         r = await client.post("/api/security/whitelist",
                               json={"package_name": "lodash", "version": "4.17.20",
                                     "reason": "accepted risk for the test"}, headers=admin)

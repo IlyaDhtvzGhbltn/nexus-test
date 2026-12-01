@@ -7,11 +7,10 @@ import aiofiles.os
 
 from app.storage.base import IStorageProvider, StoredBlob
 
-CHUNK_SIZE = 1024 * 1024  # 1 MiB
+CHUNK_SIZE = 1024 * 1024
 
 
 class LocalStorageProvider(IStorageProvider):
-    """Хранит блобы на локальном диске в base_dir (по умолчанию ./storage)."""
 
     def __init__(self, base_dir: str) -> None:
         self._base = Path(base_dir).resolve()

@@ -1,15 +1,3 @@
-"""Конфигурация тестов.
-
-Окружение настраивается ДО импорта приложения (настройки кэшируются при старте):
-- БД — одноразовый SQLite-файл (Postgres не нужен);
-- хранилище — локальная папка; для прогона против MinIO задайте снаружи
-  STORAGE_PROVIDER=minio и MINIO_ENDPOINT (см. README);
-- RabbitMQ принудительно выключен: события не публикуются, аудит пишется
-  синхронно. Полный конвейер с очередями проверяет test_jobber_pipeline
-  (отдельный подпроцесс), которому исходный RABBITMQ_URL передаётся через
-  JOBBER_TEST_RABBITMQ_URL.
-"""
-
 import http.server
 import json
 import os
@@ -33,16 +21,15 @@ os.environ.setdefault("STORAGE_PATH", os.path.join(_TMP, "storage"))
 os.environ["JWT_SECRET"] = "test-secret-0123456789abcdef-0123456789"
 os.environ["INITIAL_ADMIN_PASSWORD"] = ADMIN_PW
 
-import hashlib  # noqa: E402
+import hashlib
 
-import pytest  # noqa: E402
+import pytest
 
-from helpers import make_tgz  # noqa: E402
+from helpers import make_tgz
 
 
 @pytest.fixture(scope="session")
 def client():
-    """TestClient с прогоном lifespan (создание схемы + сид суперадмина)."""
     from fastapi.testclient import TestClient
 
     from app.main import app
@@ -52,11 +39,6 @@ def client():
 
 
 class FakeUpstream:
-    """Мини-реестр npm на локальном порту: packument + tgz для proxy-тестов.
-
-    Считает обращения по путям (single-flight) и притормаживает отдачу
-    solo-пакета, чтобы параллельные запросы гарантированно пересеклись.
-    """
 
     def __init__(self) -> None:
         self.dir = os.path.join(_TMP, "upstream")

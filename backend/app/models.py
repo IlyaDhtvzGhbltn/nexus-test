@@ -10,7 +10,7 @@ class RepoType(str, Enum):
 
 
 class QuarantineStatus(str, Enum):
-    UNKNOWN = "UNKNOWN"          # ещё не сканировался (выдаётся)
+    UNKNOWN = "UNKNOWN"          # ещё не сканировался (но выдаётся)
     CLEAN = "CLEAN"              # проверен, угроз нет
     QUARANTINED = "QUARANTINED"  # угроза найдена, выдача заблокирована
     WHITELISTED = "WHITELISTED"  # ручное исключение, сканер игнорирует
@@ -41,15 +41,9 @@ class User(models.Model):
 
 
 class Role(models.Model):
-    """Именованный набор атомарных прав (например, developer, ci_runner, repo_admin).
-
-    Сама по себе роль прав не даёт — она действует только будучи назначенной
-    пользователю в контексте репозитория (RepositoryAccess).
-    """
 
     id = fields.IntField(pk=True)
     name = fields.CharField(max_length=64, unique=True)
-    # Список значений PermissionType, например ["READ", "LIST", "CREATE"]
     permissions = fields.JSONField(default=list)
 
     class Meta:
@@ -74,11 +68,6 @@ class Repository(models.Model):
 
 
 class RepositoryAccess(models.Model):
-    """Назначение роли пользователю в контексте репозитория.
-
-    У пользователя может быть несколько ролей на один репозиторий —
-    права суммируются.
-    """
 
     id = fields.IntField(pk=True)
     user: fields.ForeignKeyRelation[User] = fields.ForeignKeyField(
@@ -97,7 +86,6 @@ class RepositoryAccess(models.Model):
 
 
 class Package(models.Model):
-    """npm-пакет внутри репозитория (hosted — опубликован, proxy — закэширован)."""
 
     id = fields.IntField(pk=True)
     repository: fields.ForeignKeyRelation[Repository] = fields.ForeignKeyField(

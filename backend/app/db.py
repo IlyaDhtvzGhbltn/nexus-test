@@ -15,9 +15,6 @@ _models = ["app.models"]
 if importlib.util.find_spec("aerich") is not None:
     _models.append("aerich.models")
 
-# Конфиг Tortoise-ORM. Используется и приложением, и aerich для миграций:
-#   aerich init -t app.db.TORTOISE_ORM
-#   aerich init-db / aerich migrate / aerich upgrade
 TORTOISE_ORM = {
     "connections": {"default": settings.database_url},
     "apps": {

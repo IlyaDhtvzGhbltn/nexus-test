@@ -1,14 +1,3 @@
-"""Полный конвейер карантина (RabbitMQ + Trivy) — опциональный тяжёлый тест.
-
-Запускается подпроцессом: сценарию нужен включённый RabbitMQ, а основной набор
-работает с выключенным (настройки кэшируются на процесс — смешивать нельзя).
-
-Пропускается, если не задан RABBITMQ_URL или не найден trivy:
-    podman run -d --name rabbit-test -p 5673:5672 rabbitmq:4-alpine
-    $env:RABBITMQ_URL = "amqp://guest:guest@localhost:5673/"
-    pytest tests/test_jobber_pipeline.py -s
-"""
-
 import os
 import shutil
 import subprocess
@@ -34,7 +23,7 @@ def test_jobber_pipeline():
         [sys.executable, SCENARIO],
         capture_output=True,
         encoding="utf-8",
-        errors="replace",  # Windows-консоль по умолчанию cp1252
+        errors="replace",
         timeout=900,  # первый запуск Trivy качает базу уязвимостей
         env=env,
     )
