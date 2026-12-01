@@ -1,0 +1,7 @@
+# Только для локальной разработки: minio/minio из публичных реестров не скачать поэтому используем образ из bitnami. На деплой не влияет.
+services:
+  minio:
+    image: docker.io/bitnamilegacy/minio:latest
+    command: ["/opt/bitnami/scripts/minio/run.sh"]
+    volumes:
+      - miniodata:/bitnami/minio/data
