@@ -37,13 +37,10 @@ build:
   stage: build
   script:
     - *harbor_login
-    # Секреты для сборок — временными файлами через BuildKit --secret:
-    # в логи и слои образов не попадают (трейс шелла значения переменных не раскрывает)
     - PYPI_URL="$(echo "$PYPI_REGISTRY" | sed "s#^https://#https://${NEXUS_USERNAME}:${NEXUS_PASSWORD}@#")"
     - printf '[global]\nindex-url = %s\n' "$PYPI_URL" > /tmp/pip.conf
     - AUTH_B64="$(echo -n "${NEXUS_USERNAME}:${NEXUS_PASSWORD}" | base64 -w0)"
     - printf 'registry=%s\n%s:_auth=%s\n' "$NPM_REGISTRY" "${NPM_REGISTRY#https:}" "$AUTH_B64" > /tmp/npmrc
-    # зеркало apt — тот же nexus и тоже требует логин: вставляем его в адреса
     - sed "s#https://#https://${NEXUS_USERNAME}:${NEXUS_PASSWORD}@#" "$ASTRA18_REPO" > /tmp/astra.list
     - docker build
         --secret id=pipconf,src=/tmp/pip.conf
