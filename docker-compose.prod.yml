@@ -9,6 +9,11 @@ services:
     ports: !override []
   backend:
     ports: !override []
+    volumes: !override []
+
+  jobber:
+    volumes: !override
+      - trivycache:/trivy-cache
 
   frontend:
     ports: !override
