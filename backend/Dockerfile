@@ -6,7 +6,8 @@ FROM ${TRIVY_IMAGE} AS trivy-dist
 FROM ${BASE_IMAGE}
 
 # Python 3.11
-RUN command -v python3 >/dev/null 2>&1 || ( \
+RUN --mount=type=secret,id=astrarepo,target=/etc/apt/sources.list \
+    command -v python3 >/dev/null 2>&1 || ( \
         apt-get update \
         && apt-get install -y --no-install-recommends \
             python3 python3-pip python3-venv ca-certificates \

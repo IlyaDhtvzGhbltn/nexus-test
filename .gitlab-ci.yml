@@ -45,7 +45,8 @@ build:
     - printf 'registry=%s\n%s:_auth=%s\n' "$NPM_REGISTRY" "${NPM_REGISTRY#https:}" "$AUTH_B64" > /tmp/npmrc
     - docker build
         --secret id=pipconf,src=/tmp/pip.conf
-        --build-arg BASE_IMAGE="${HARBOR_HOST}/repository_manager/astra-python:1.8.7"
+        --secret id=astrarepo,src="$ASTRA18_REPO"
+        --build-arg BASE_IMAGE="${MIRROR}/astra/ubi18:1.8.7"
         --build-arg TRIVY_IMAGE="${MIRROR}/aquasec/trivy:0.76.1"
         -t "$BACKEND_IMAGE" backend
     - docker build
