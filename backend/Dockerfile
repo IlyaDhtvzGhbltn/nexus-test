@@ -14,7 +14,6 @@ RUN command -v python3 >/dev/null 2>&1 || ( \
 
 COPY --from=trivy-dist /usr/local/bin/trivy /usr/local/bin/trivy
 
-ARG PIP_INDEX_URL=https://pypi.org/simple
 ENV VIRTUAL_ENV=/opt/venv
 RUN python3 -m venv ${VIRTUAL_ENV}
 ENV PATH="${VIRTUAL_ENV}/bin:${PATH}"
@@ -22,7 +21,9 @@ ENV PATH="${VIRTUAL_ENV}/bin:${PATH}"
 WORKDIR /app
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir --index-url "${PIP_INDEX_URL}" -r requirements.txt
+
+RUN --mount=type=secret,id=pipconf,target=/etc/pip.conf \
+    pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
 

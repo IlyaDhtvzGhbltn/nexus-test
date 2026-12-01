@@ -37,30 +37,35 @@ build:
   stage: build
   script:
     - *harbor_login
+    # Секреты для сборок — временными файлами через BuildKit --secret:
+    # в логи и слои образов не попадают (трейс шелла значения переменных не раскрывает)
     - PYPI_URL="$(echo "$PYPI_REGISTRY" | sed "s#^https://#https://${NEXUS_USERNAME}:${NEXUS_PASSWORD}@#")"
+    - printf '[global]\nindex-url = %s\n' "$PYPI_URL" > /tmp/pip.conf
+    - AUTH_B64="$(echo -n "${NEXUS_USERNAME}:${NEXUS_PASSWORD}" | base64 -w0)"
+    - printf 'registry=%s\n%s:_auth=%s\n' "$NPM_REGISTRY" "${NPM_REGISTRY#https:}" "$AUTH_B64" > /tmp/npmrc
     - docker build
+        --secret id=pipconf,src=/tmp/pip.conf
         --build-arg BASE_IMAGE="${HARBOR_HOST}/repository_manager/astra-python:1.8.7"
         --build-arg TRIVY_IMAGE="${MIRROR}/aquasec/trivy:0.76.1"
-        --build-arg PIP_INDEX_URL="$PYPI_URL"
         -t "$BACKEND_IMAGE" backend
-    - NPM_AUTH="$(printf '%s:%s' "$NEXUS_USERNAME" "$NEXUS_PASSWORD" | base64 -w0)"
     - docker build
+        --secret id=npmrc,src=/tmp/npmrc
         --build-arg NODE_IMAGE="${MIRROR}/node:24-alpine"
         --build-arg ANGIE_IMAGE="${MIRROR}/angie:minimal"
-        --build-arg NPM_REGISTRY="$NPM_REGISTRY"
-        --build-arg NPM_AUTH="$NPM_AUTH"
         -t "$FRONTEND_IMAGE" frontend
+    - rm -f /tmp/pip.conf /tmp/npmrc
     - docker push "$BACKEND_IMAGE"
     - docker push "$FRONTEND_IMAGE"
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH || $CI_COMMIT_BRANCH == "dev"
 
-# -------- Деплой: compose на этой же машине --------
+# -------- Деплой --------
 deploy:
   stage: deploy
   variables:
     COMPOSE_PROJECT_NAME: rep-manager
-    UI_PORT: "80"
+    COMPOSE_FILE: docker-compose.yml:docker-compose.tls.yml
+    TLS_CERT_DIR: /opt/rep-manager/certs   # tls.crt и tls.key
     POSTGRES_IMAGE: ${MIRROR}/postgres:16-alpine3.20
     RABBITMQ_IMAGE: ${MIRROR}/rabbitmq:4.3.2-management-alpine
     MINIO_IMAGE: ${MIRROR}/minio/minio:RELEASE.2025-09-07T16-13-09Z-cpuv1

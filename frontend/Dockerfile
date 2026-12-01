@@ -9,16 +9,12 @@ WORKDIR /opt/app
 RUN chown node:node /opt/app
 USER node
 
-ARG NPM_REGISTRY=https://registry.npmjs.org
-# base64 от "логин:пароль"
-ARG NPM_AUTH=""
 COPY --chown=node:node package*.json ./
-RUN printf 'registry=%s\n' "$NPM_REGISTRY" > .npmrc \
-    && if [ -n "$NPM_AUTH" ]; then \
-         printf '%s:_auth=%s\nalways-auth=true\n' "${NPM_REGISTRY#https:}" "$NPM_AUTH" >> .npmrc; \
-       fi \
-    && npm ci \
-    && rm -f .npmrc
+# Регистри и авторизация приходят готовым .npmrc через BuildKit secret:
+# секрет не попадает ни в слои образа, ни в логи сборки.
+# Без секрета (локальная сборка) .npmrc просто нет — npm идет в npmjs.org.
+RUN --mount=type=secret,id=npmrc,target=/opt/app/.npmrc,uid=1000 \
+    npm ci
 
 # Файлы для сборки перечислены явно (вместо «COPY . .» — копирования всей
 # папки целиком, которое может утащить в образ лишнее; SonarQube)
