@@ -1,0 +1,15 @@
+# Для релизной машины: наружу только 80 (перед ним внешний nginx с HTTPS),
+# служебные порты закрыты.
+services:
+  db:
+    ports: !override []
+  minio:
+    ports: !override []
+  rabbitmq:
+    ports: !override []
+  backend:
+    ports: !override []
+
+  frontend:
+    ports: !override
+      - "80:80"
