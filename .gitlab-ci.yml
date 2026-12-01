@@ -43,9 +43,11 @@ build:
     - printf '[global]\nindex-url = %s\n' "$PYPI_URL" > /tmp/pip.conf
     - AUTH_B64="$(echo -n "${NEXUS_USERNAME}:${NEXUS_PASSWORD}" | base64 -w0)"
     - printf 'registry=%s\n%s:_auth=%s\n' "$NPM_REGISTRY" "${NPM_REGISTRY#https:}" "$AUTH_B64" > /tmp/npmrc
+    # зеркало apt — тот же nexus и тоже требует логин: вставляем его в адреса
+    - sed "s#https://#https://${NEXUS_USERNAME}:${NEXUS_PASSWORD}@#" "$ASTRA18_REPO" > /tmp/astra.list
     - docker build
         --secret id=pipconf,src=/tmp/pip.conf
-        --secret id=astrarepo,src="$ASTRA18_REPO"
+        --secret id=astrarepo,src=/tmp/astra.list
         --build-arg BASE_IMAGE="${MIRROR}/astra/ubi18:1.8.7"
         --build-arg TRIVY_IMAGE="${MIRROR}/aquasec/trivy:0.76.1"
         -t "$BACKEND_IMAGE" backend
@@ -54,7 +56,7 @@ build:
         --build-arg NODE_IMAGE="${MIRROR}/node:24-alpine"
         --build-arg ANGIE_IMAGE="${MIRROR}/angie:minimal"
         -t "$FRONTEND_IMAGE" frontend
-    - rm -f /tmp/pip.conf /tmp/npmrc
+    - rm -f /tmp/pip.conf /tmp/npmrc /tmp/astra.list
     - docker push "$BACKEND_IMAGE"
     - docker push "$FRONTEND_IMAGE"
   rules:
