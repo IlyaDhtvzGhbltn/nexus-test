@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.models import PermissionType, QuarantineStatus, RepoType
 
@@ -77,14 +77,15 @@ class RepositoryCreate(BaseModel):
     upstream_url: str | None = None
     allow_overwrite: bool = False
 
-    @field_validator("upstream_url")
-    @classmethod
-    def validate_upstream(cls, v: str | None, info):
-        if info.data.get("type") == RepoType.PROXY and not v:
-            raise ValueError("upstream_url is required for proxy repositories")
-        if v is not None and not v.startswith(("http://", "https://")):
+    @model_validator(mode="after")
+    def validate_upstream(self):
+        if self.type in (RepoType.PROXY, RepoType.HYBRID) and not self.upstream_url:
+            raise ValueError("upstream_url is required for proxy and hybrid repositories")
+        if self.upstream_url is not None and not self.upstream_url.startswith(
+            ("http://", "https://")
+        ):
             raise ValueError("upstream_url must start with http:// or https://")
-        return v
+        return self
 
 
 class RepositoryUpdate(BaseModel):

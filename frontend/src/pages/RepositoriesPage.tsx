@@ -68,7 +68,7 @@ export default function RepositoriesPage() {
       await api.post('/api/repositories', {
         name: creating.name,
         type: creating.type,
-        upstream_url: creating.type === 'proxy' ? creating.upstreamUrl : null,
+        upstream_url: creating.type !== 'hosted' ? creating.upstreamUrl : null,
         allow_overwrite: creating.allowOverwrite,
       });
       setCreating(null);
@@ -181,12 +181,14 @@ export default function RepositoriesPage() {
                   <Chip
                     label={repo.type}
                     size="small"
-                    color={repo.type === 'hosted' ? 'primary' : 'secondary'}
+                    color={
+                      repo.type === 'hosted' ? 'primary' : repo.type === 'hybrid' ? 'info' : 'secondary'
+                    }
                   />
                 </TableCell>
                 <TableCell>{repo.upstream_url ?? '—'}</TableCell>
                 <TableCell>
-                  {repo.type === 'hosted' ? (
+                  {repo.type !== 'proxy' ? (
                     <Tooltip title="Allow overwriting existing versions (requires UPDATE permission)">
                       <Checkbox
                         checked={repo.allow_overwrite}
@@ -240,9 +242,10 @@ export default function RepositoriesPage() {
               >
                 <MenuItem value="hosted">hosted</MenuItem>
                 <MenuItem value="proxy">proxy</MenuItem>
+                <MenuItem value="hybrid">hybrid</MenuItem>
               </Select>
             </FormControl>
-            {creating.type === 'proxy' && (
+            {creating.type !== 'hosted' && (
               <TextField
                 label="Upstream URL"
                 fullWidth
@@ -252,7 +255,7 @@ export default function RepositoriesPage() {
                 onChange={(e) => setCreating({ ...creating, upstreamUrl: e.target.value })}
               />
             )}
-            {creating.type === 'hosted' && (
+            {creating.type !== 'proxy' && (
               <FormControlLabel
                 control={
                   <Checkbox
@@ -270,7 +273,7 @@ export default function RepositoriesPage() {
           <Button
             variant="contained"
             onClick={create}
-            disabled={!creating || !creating.name || (creating.type === 'proxy' && !creating.upstreamUrl)}
+            disabled={!creating || !creating.name || (creating.type !== 'hosted' && !creating.upstreamUrl)}
           >
             Create
           </Button>

@@ -23,7 +23,7 @@ export interface User {
   created_at: string;
 }
 
-export type RepoType = 'hosted' | 'proxy';
+export type RepoType = 'hosted' | 'proxy' | 'hybrid';
 
 export interface Repository {
   id: number;

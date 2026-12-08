@@ -7,6 +7,7 @@ from tortoise import fields, models
 class RepoType(str, Enum):
     HOSTED = "hosted"
     PROXY = "proxy"
+    HYBRID = "hybrid"
 
 
 class QuarantineStatus(str, Enum):

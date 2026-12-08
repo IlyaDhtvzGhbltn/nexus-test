@@ -363,6 +363,68 @@ def test_proxy_quarantine_and_whitelist(client, upstream):
                 if x["version"] == "1.3.0") == "UNKNOWN"
 
 
+# ============ 7b. Hybrid: hosted + proxy в одном репозитории ============
+
+def test_hybrid_create_and_publish(client, upstream):
+    admin, npm_admin = ctx["admin"], ctx["npm_admin"]
+
+    r = client.post("/api/repositories", json={"name": "npm-hybrid", "type": "hybrid"},
+                    headers=admin)
+    assert r.status_code == 422, "hybrid без upstream_url не создаётся"
+
+    r = client.post("/api/repositories",
+                    json={"name": "npm-hybrid", "type": "hybrid", "upstream_url": upstream.url},
+                    headers=admin)
+    assert r.status_code == 201, r.text
+    ctx["hybrid_id"] = r.json()["id"]
+
+    ctx["ourlib_tgz"] = make_tgz("ourlib", "1.0.0", {})
+    r = client.put("/npm/npm-hybrid/ourlib",
+                   json=publish_body("ourlib", "1.0.0", ctx["ourlib_tgz"]), headers=npm_admin)
+    assert r.status_code == 201, "publish в hybrid разрешён"
+
+
+def test_hybrid_serves_local_and_upstream(client, upstream):
+    admin = ctx["admin"]
+
+    r = client.get("/npm/npm-hybrid/ourlib", headers=admin)
+    assert r.status_code == 200 and "1.0.0" in r.json()["versions"], \
+        "локальный пакет отдаётся, хотя на upstream его нет"
+    r = client.get("/npm/npm-hybrid/ourlib/-/ourlib-1.0.0.tgz", headers=admin)
+    assert r.status_code == 200 and r.content == ctx["ourlib_tgz"]
+
+    r = client.get("/npm/npm-hybrid/left-pad", headers=admin)
+    assert r.status_code == 200, "upstream-пакет доступен через hybrid"
+    t_url = r.json()["versions"]["1.3.0"]["dist"]["tarball"]
+    assert "/npm/npm-hybrid/left-pad/-/left-pad-1.3.0.tgz" in t_url
+    r = client.get("/npm/npm-hybrid/left-pad/-/left-pad-1.3.0.tgz", headers=admin)
+    assert r.status_code == 200 and r.content == upstream.left_pad_tgz, \
+        "cache miss -> upstream, как у proxy"
+
+    r = client.get("/npm/npm-hybrid/no-such-pkg", headers=admin)
+    assert r.status_code == 404
+
+
+def test_hybrid_merges_local_and_upstream_versions(client, upstream):
+    admin, npm_admin = ctx["admin"], ctx["npm_admin"]
+
+    lp_local = make_tgz("left-pad", "5.0.0", {})
+    r = client.put("/npm/npm-hybrid/left-pad",
+                   json=publish_body("left-pad", "5.0.0", lp_local), headers=npm_admin)
+    assert r.status_code == 201, r.text
+
+    r = client.get("/npm/npm-hybrid/left-pad", headers=admin)
+    doc = r.json()
+    assert "1.3.0" in doc["versions"] and "5.0.0" in doc["versions"], \
+        "packument объединяет upstream и локальные версии"
+    assert doc["dist-tags"]["latest"] == "5.0.0", "локальный dist-tag приоритетнее"
+
+    r = client.get("/npm/npm-hybrid/-/v1/search?text=ourlib", headers=admin)
+    assert r.status_code == 200
+    assert "ourlib" in {o["package"]["name"] for o in r.json()["objects"]}, \
+        "поиск находит локальные пакеты hybrid"
+
+
 def test_proxy_offline_fallback(client, upstream):
     admin, dev = ctx["admin"], ctx["dev"]
     upstream.shutdown()
@@ -383,6 +445,21 @@ def test_proxy_offline_fallback(client, upstream):
     r = client.get("/npm/npm-proxy/left-pad", headers=dev)
     assert r.status_code == 200
     assert "1.3.0" not in r.json()["versions"] and "9.9.9" in r.json()["versions"]
+
+
+def test_hybrid_offline_fallback(client, upstream):
+    admin = ctx["admin"]
+
+    r = client.get("/npm/npm-hybrid/ourlib", headers=admin)
+    assert r.status_code == 200, "локальные пакеты не зависят от upstream"
+    r = client.get("/npm/npm-hybrid/left-pad", headers=admin)
+    assert r.status_code == 200
+    assert {"1.3.0", "5.0.0"} <= set(r.json()["versions"]), \
+        "офлайн: кэш + локально опубликованные версии"
+    r = client.get("/npm/npm-hybrid/left-pad/-/left-pad-1.3.0.tgz", headers=admin)
+    assert r.status_code == 200 and r.content == upstream.left_pad_tgz
+    r = client.get("/npm/npm-hybrid/never-cached", headers=admin)
+    assert r.status_code == 502
 
 
 # ============ 8. Аудит ============

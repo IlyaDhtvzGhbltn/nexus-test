@@ -281,16 +281,23 @@ async def npm_search(
     size: int = 20,
     repo: Repository = Depends(list_access),
 ):
-    if repo.type == RepoType.PROXY:
+    upstream_objects: list = []
+    if repo.type in (RepoType.PROXY, RepoType.HYBRID):
         try:
             async with httpx.AsyncClient(follow_redirects=True, timeout=httpx.Timeout(30.0)) as client:
                 response = await client.get(
                     f"{_upstream_root(repo)}/-/v1/search",
                     params=dict(request.query_params),
                 )
-            return JSONResponse(status_code=response.status_code, content=response.json())
+            if repo.type == RepoType.PROXY:
+                return JSONResponse(status_code=response.status_code, content=response.json())
+            upstream_objects = response.json().get("objects") or []
         except (httpx.HTTPError, ValueError) as exc:
-            raise HTTPException(status_code=502, detail=f"Upstream search failed: {exc}") from exc
+            if repo.type == RepoType.PROXY:
+                raise HTTPException(
+                    status_code=502, detail=f"Upstream search failed: {exc}"
+                ) from exc
+            upstream_objects = []
 
     packages = (
         await Package.filter(repository=repo, name__icontains=text)
@@ -320,6 +327,14 @@ async def npm_search(
                 "searchScore": 1,
             }
         )
+    if upstream_objects:
+        local_names = {obj["package"]["name"] for obj in objects}
+        objects += [
+            obj
+            for obj in upstream_objects
+            if (obj.get("package") or {}).get("name") not in local_names
+        ]
+        objects = objects[: max(1, min(size, 250))]
     return {"objects": objects, "total": len(objects), "time": now}
 
 
@@ -572,16 +587,29 @@ async def _get_packument(request: Request, repo: Repository, name: str) -> dict:
             raise HTTPException(status_code=404, detail=f"Package '{name}' not found")
         return packument
 
+    local = await _packument_from_db(request, repo, name) if repo.type == RepoType.HYBRID else None
     try:
         upstream = await _fetch_upstream_packument(repo, name)
-        return await _strip_quarantined(repo, name, _rewrite_packument(request, repo, upstream))
+        remote = await _strip_quarantined(repo, name, _rewrite_packument(request, repo, upstream))
     except HTTPException as exc:
+        if repo.type == RepoType.HYBRID and local is not None and exc.status_code in (404, 502):
+            return local
         if exc.status_code == 502:
             # Upstream недоступен — офлайн-фолбэк из закэшированных версий
             cached = await _packument_from_db(request, repo, name)
             if cached is not None:
                 return cached
         raise
+
+    if local is None:
+        return remote
+    # Hybrid: локально опубликованные версии приоритетнее одноимённых с upstream
+    versions = {**(remote.get("versions") or {}), **(local.get("versions") or {})}
+    remote["versions"] = versions
+    remote["dist-tags"] = _fix_dist_tags(
+        {**(remote.get("dist-tags") or {}), **(local.get("dist-tags") or {})}, versions
+    )
+    return remote
 
 
 async def _get_version_doc(request: Request, repo: Repository, name: str, version: str) -> dict:
@@ -644,8 +672,10 @@ async def _publish(
     user: User,
     storage: IStorageProvider,
 ):
-    if repo.type != RepoType.HOSTED:
-        raise HTTPException(status_code=400, detail="Publish is allowed only to hosted repositories")
+    if repo.type == RepoType.PROXY:
+        raise HTTPException(
+            status_code=400, detail="Publish is allowed only to hosted and hybrid repositories"
+        )
     _check_name(name)
 
     try:
