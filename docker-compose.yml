@@ -1,6 +1,7 @@
 # Секреты — в файле .env рядом с этим файлом (шаблон: .env.example, в git не попадает)
 services:
   db:
+    restart: unless-stopped
     image: ${POSTGRES_IMAGE:-postgres:16-alpine}
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-artifact}
@@ -17,6 +18,7 @@ services:
       retries: 15
 
   minio:
+    restart: unless-stopped
     image: ${MINIO_IMAGE:-minio/minio:latest}
     command: server /data --console-address ":9001"
     environment:
@@ -34,6 +36,7 @@ services:
       retries: 15
 
   rabbitmq:
+    restart: unless-stopped
     image: ${RABBITMQ_IMAGE:-rabbitmq:4-management-alpine}
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?set RABBITMQ_USER in .env}
@@ -48,6 +51,7 @@ services:
       retries: 15
 
   backend:
+    restart: unless-stopped
     image: ${BACKEND_IMAGE:-rep-manager/backend:dev}
     build: ./backend
     environment:
@@ -76,6 +80,7 @@ services:
         condition: service_healthy
 
   jobber:
+    restart: unless-stopped
     image: ${BACKEND_IMAGE:-rep-manager/backend:dev}
     build: ./backend                  # тот же образ, что backend
     command: ["python", "-m", "app.jobber.main"]
@@ -103,6 +108,7 @@ services:
         condition: service_healthy
 
   frontend:
+    restart: unless-stopped
     # Статика, собранная при build образа, раздаётся Angie; он же проксирует
     # /api и /npm на backend. Для разработки с hot-reload запускайте Vite
     # локально: cd frontend && npm run dev (dev-proxy настроен в vite.config.ts)
