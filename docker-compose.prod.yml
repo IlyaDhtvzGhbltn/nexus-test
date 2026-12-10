@@ -17,4 +17,4 @@ services:
 
   frontend:
     ports: !override
-      - "80:80"
+      - "8080:8080"
