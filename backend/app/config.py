@@ -49,8 +49,6 @@ class Settings(BaseSettings):
     rescan_interval_hours: int = 24
     rescan_max_age_days: int = 7
 
-    # TDMVerify: второй фактор для входа в веб-UI и сброс пароля.
-    # Пустой URL = фича выключена (локальная разработка, вход только по паролю)
     tdmverify_url: str = ""
     tdmverify_key: str = ""
 

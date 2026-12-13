@@ -32,7 +32,6 @@ class User(models.Model):
     id = fields.IntField(pk=True)
     login = fields.CharField(max_length=64, unique=True)
     hashed_password = fields.CharField(max_length=128)
-    # Телефон для второго фактора (TDMVerify); заполняет администратор
     phone = fields.CharField(max_length=32, null=True)
     is_active = fields.BooleanField(default=True)
     # Глобальный суперадмин: полный доступ ко всему + управление юзерами/ролями/репозиториями
