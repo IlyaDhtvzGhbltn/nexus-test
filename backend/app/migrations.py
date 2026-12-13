@@ -4,8 +4,6 @@ from tortoise import Tortoise
 
 logger = logging.getLogger(__name__)
 
-# generate_schemas создаёт только отсутствующие таблицы и не меняет существующие.
-# Новые колонки перечисляются здесь и добавляются при старте, если их ещё нет.
 _COLUMN_PATCHES = [
     ("users", "phone", "VARCHAR(32)"),
 ]
