@@ -25,10 +25,8 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
-import DeleteIcon from '@mui/icons-material/Delete';
 import Inventory2Icon from '@mui/icons-material/Inventory2';
-import SecurityIcon from '@mui/icons-material/Security';
+import BrandIcon from '../brand/BrandIcon';
 import { api, apiErrorMessage } from '../api';
 import { StatusChip } from './SecurityPage';
 import type { AccessGrant, Package, Repository, RepoType, Role, User } from '../types';
@@ -148,7 +146,7 @@ export default function RepositoriesPage() {
         <Typography variant="h5">Repositories</Typography>
         <Button
           variant="contained"
-          startIcon={<AddIcon />}
+          startIcon={<BrandIcon name="plus" invert size={16} />}
           onClick={() =>
             setCreating({ name: '', type: 'hosted', upstreamUrl: '', allowOverwrite: false })
           }
@@ -182,7 +180,7 @@ export default function RepositoriesPage() {
                     label={repo.type}
                     size="small"
                     color={
-                      repo.type === 'hosted' ? 'primary' : repo.type === 'hybrid' ? 'info' : 'secondary'
+                      repo.type === 'hosted' ? 'primary' : repo.type === 'hybrid' ? 'info' : 'default'
                     }
                   />
                 </TableCell>
@@ -205,13 +203,13 @@ export default function RepositoriesPage() {
                 </TableCell>
                 <TableCell align="right">
                   <IconButton title="Packages" onClick={() => openPackages(repo)}>
-                    <Inventory2Icon />
+                    <Inventory2Icon sx={{ fontSize: 20, color: '#62A744' }} />
                   </IconButton>
                   <IconButton title="Access" onClick={() => openAccess(repo)}>
-                    <SecurityIcon />
+                    <BrandIcon name="gear" />
                   </IconButton>
                   <IconButton onClick={() => remove(repo)}>
-                    <DeleteIcon />
+                    <BrandIcon name="cross" />
                   </IconButton>
                 </TableCell>
               </TableRow>
@@ -305,7 +303,7 @@ export default function RepositoriesPage() {
                   </TableCell>
                   <TableCell align="right">
                     <IconButton size="small" onClick={() => removeGrant(grant)}>
-                      <DeleteIcon fontSize="small" />
+                      <BrandIcon name="cross" size={16} />
                     </IconButton>
                   </TableCell>
                 </TableRow>
@@ -407,7 +405,7 @@ export default function RepositoriesPage() {
                           title="Delete version"
                           onClick={() => removeVersion(ver.id, `${pkg.name}@${ver.version}`)}
                         >
-                          <DeleteIcon fontSize="small" />
+                          <BrandIcon name="cross" size={16} />
                         </IconButton>
                       </TableCell>
                     </TableRow>

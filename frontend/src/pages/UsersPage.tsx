@@ -20,9 +20,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
-import DeleteIcon from '@mui/icons-material/Delete';
-import EditIcon from '@mui/icons-material/Edit';
+import BrandIcon from '../brand/BrandIcon';
 import { api, apiErrorMessage } from '../api';
 import type { User } from '../types';
 
@@ -95,7 +93,7 @@ export default function UsersPage() {
     <>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
         <Typography variant="h5">Users</Typography>
-        <Button variant="contained" startIcon={<AddIcon />} onClick={() => setEditor({ ...emptyEditor })}>
+        <Button variant="contained" startIcon={<BrandIcon name="plus" invert size={16} />} onClick={() => setEditor({ ...emptyEditor })}>
           New user
         </Button>
       </Box>
@@ -137,10 +135,10 @@ export default function UsersPage() {
                       })
                     }
                   >
-                    <EditIcon />
+                    <BrandIcon name="gear" />
                   </IconButton>
                   <IconButton onClick={() => remove(user)}>
-                    <DeleteIcon />
+                    <BrandIcon name="cross" />
                   </IconButton>
                 </TableCell>
               </TableRow>
@@ -175,7 +173,7 @@ export default function UsersPage() {
               onChange={(e) => setEditor({ ...editor, password: e.target.value })}
             />
             <TextField
-              label="Phone (for two-factor auth via TDM)"
+              label="Phone"
               fullWidth
               margin="normal"
               placeholder="+7 999 123-45-67"

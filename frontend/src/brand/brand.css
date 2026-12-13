@@ -1,0 +1,49 @@
+/* Фирменный стиль ЦОДД: шрифт и палитра брендбука. Других цветов и оттенков нет. */
+@font-face {
+  font-family: "Moscow Sans";
+  src: url("./fonts/MoscowSans-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Moscow Sans";
+  src: url("./fonts/MoscowSans-Extrabold.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* текст */
+  --rp-ink:           #000000; /* основной текст и заголовки */
+  --rp-ink-2:         #343449; /* второстепенный текст */
+  --rp-ink-3:         #828282; /* бледный: только подсказки и неактивное */
+  --rp-ink-inverse:   #FFFFFF; 
+  --rp-ink-inverse-2: #C9C9C9; 
+  /* фоны и линии */
+  --rp-paper:         #FFFFFF;
+  --rp-soft:          #F7F7F7;
+  --rp-surface:       #F3F3F3; 
+  --rp-hover:         #E2E2E2;
+  --rp-border:        #E2E2E2;
+  --rp-border-strong: #828282; /* рамка поля ввода */
+  --rp-table-head:    #C9C9C9;
+  /* бренд: зелёный*/
+  --rp-brand:         #62A744; 
+  --rp-brand-graphic: #4F9616; 
+  --rp-brand-dark:    #327000; 
+
+  --rp-brand-soft:    #C3D7AA; /* мелкие элементы: теги, номера; текст на нём чёрный */
+  --rp-strong:        #343449; /* тёмные заливки */
+  --rp-strong-end:    #2E2E37; /* конец тёмного градиента */
+
+  --rp-warn:          #FFDD00; /* заливка под чёрным текстом */
+  --rp-warn-dot:      #FDA20F; /* декоративная точка */
+  --rp-alert:         #F51C1C; /* рамки, значки и мелкие заливки, не для текста */
+  /* шрифт и форма */
+  --rp-font: "Moscow Sans", Arial, sans-serif;
+  --rp-mono: ui-monospace, Consolas, "Liberation Mono", monospace;
+  --rp-radius:    16px; /* крупные блоки */
+  --rp-radius-sm:  8px; /* поля и мелкие плашки */
+}

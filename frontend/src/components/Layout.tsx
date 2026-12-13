@@ -1,7 +1,7 @@
 import { ReactNode } from 'react';
 import { AppBar, Box, Button, Container, Toolbar, Typography } from '@mui/material';
-import Inventory2Icon from '@mui/icons-material/Inventory2';
 import LogoutIcon from '@mui/icons-material/Logout';
+import logo from '../brand/logo.png';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth';
 
@@ -20,7 +20,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     <>
       <AppBar position="static">
         <Toolbar>
-          <Inventory2Icon sx={{ mr: 1 }} />
+          <Box component="img" src={logo} alt="ЦОДД" sx={{ height: 44, mr: 1.5, my: 0.5 }} />
           <Typography variant="h6" sx={{ mr: 4 }}>
             Artifact Repository
           </Typography>
@@ -31,7 +31,8 @@ export default function Layout({ children }: { children: ReactNode }) {
               to={item.path}
               color="inherit"
               sx={{
-                borderBottom: location.pathname === item.path ? '2px solid white' : 'none',
+                color: '#000000',
+                borderBottom: location.pathname === item.path ? '2px solid #62A744' : 'none',
                 borderRadius: 0,
               }}
             >
@@ -39,8 +40,8 @@ export default function Layout({ children }: { children: ReactNode }) {
             </Button>
           ))}
           <Box sx={{ flexGrow: 1 }} />
-          <Typography sx={{ mr: 2 }}>{user?.login}</Typography>
-          <Button color="inherit" startIcon={<LogoutIcon />} onClick={logout}>
+          <Typography sx={{ mr: 2, color: '#000000' }}>{user?.login}</Typography>
+          <Button startIcon={<LogoutIcon />} onClick={logout} sx={{ color: '#000000' }}>
             Logout
           </Button>
         </Toolbar>

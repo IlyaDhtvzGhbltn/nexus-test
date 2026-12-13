@@ -25,11 +25,8 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
-import BlockIcon from '@mui/icons-material/Block';
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import DeleteIcon from '@mui/icons-material/Delete';
 import GroupIcon from '@mui/icons-material/Group';
+import BrandIcon from '../brand/BrandIcon';
 import { api, apiErrorMessage } from '../api';
 import type {
   DownloadLog,
@@ -38,6 +35,7 @@ import type {
   SecurityVersion,
   WhitelistRule,
 } from '../types';
+import { formatDate } from '../dates';
 
 const STATUS_COLOR: Record<QuarantineStatus, 'default' | 'success' | 'error' | 'warning'> = {
   UNKNOWN: 'default',
@@ -50,9 +48,7 @@ export function StatusChip({ status }: { status: QuarantineStatus }) {
   return <Chip label={status} size="small" color={STATUS_COLOR[status]} />;
 }
 
-function fmt(ts: string) {
-  return new Date(ts).toLocaleString();
-}
+const fmt = formatDate;
 
 export default function SecurityPage() {
   const [tab, setTab] = useState(0);
@@ -234,19 +230,19 @@ export default function SecurityPage() {
                         <>
                           <Tooltip title="Mark CLEAN (false positive)">
                             <IconButton size="small" onClick={() => setStatus(v, 'CLEAN')}>
-                              <CheckCircleIcon fontSize="small" color="success" />
+                              <BrandIcon name="check" size={16} />
                             </IconButton>
                           </Tooltip>
                           <Tooltip title="Quarantine (block downloads)">
                             <IconButton size="small" onClick={() => setStatus(v, 'QUARANTINED')}>
-                              <BlockIcon fontSize="small" color="error" />
+                              <BrandIcon name="cross" size={16} />
                             </IconButton>
                           </Tooltip>
                         </>
                       )}
                       <Tooltip title="Who downloaded this version">
                         <IconButton size="small" onClick={() => showAffected(v)}>
-                          <GroupIcon fontSize="small" />
+                          <GroupIcon sx={{ fontSize: 16, color: '#62A744' }} />
                         </IconButton>
                       </Tooltip>
                       <Tooltip title="Add to whitelist">
@@ -256,7 +252,7 @@ export default function SecurityPage() {
                             setWlDialog({ pkg: v.package_name, version: v.version, reason: '' })
                           }
                         >
-                          <AddIcon fontSize="small" />
+                          <BrandIcon name="plus" size={16} />
                         </IconButton>
                       </Tooltip>
                     </TableCell>
@@ -273,7 +269,7 @@ export default function SecurityPage() {
           <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
             <Button
               variant="contained"
-              startIcon={<AddIcon />}
+              startIcon={<BrandIcon name="plus" invert size={16} />}
               onClick={() => setWlDialog({ pkg: '', version: '', reason: '' })}
             >
               New rule
@@ -301,7 +297,7 @@ export default function SecurityPage() {
                     <TableCell>{fmt(rule.created_at)}</TableCell>
                     <TableCell align="right">
                       <IconButton size="small" onClick={() => removeWhitelist(rule)}>
-                        <DeleteIcon fontSize="small" />
+                        <BrandIcon name="cross" size={16} />
                       </IconButton>
                     </TableCell>
                   </TableRow>

@@ -21,9 +21,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
-import DeleteIcon from '@mui/icons-material/Delete';
-import EditIcon from '@mui/icons-material/Edit';
+import BrandIcon from '../brand/BrandIcon';
 import { api, apiErrorMessage } from '../api';
 import { ALL_PERMISSIONS, PermissionType, Role } from '../types';
 
@@ -98,7 +96,7 @@ export default function RolesPage() {
         <Typography variant="h5">Roles</Typography>
         <Button
           variant="contained"
-          startIcon={<AddIcon />}
+          startIcon={<BrandIcon name="plus" invert size={16} />}
           onClick={() => setEditor({ role: null, name: '', permissions: [] })}
         >
           New role
@@ -135,10 +133,10 @@ export default function RolesPage() {
                       setEditor({ role, name: role.name, permissions: [...role.permissions] })
                     }
                   >
-                    <EditIcon />
+                    <BrandIcon name="gear" />
                   </IconButton>
                   <IconButton onClick={() => remove(role)}>
-                    <DeleteIcon />
+                    <BrandIcon name="cross" />
                   </IconButton>
                 </TableCell>
               </TableRow>
