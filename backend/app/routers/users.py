@@ -15,6 +15,7 @@ def _user_out(user: User) -> UserOut:
         is_active=user.is_active,
         is_superadmin=user.is_superadmin,
         created_at=user.created_at,
+        phone=user.phone,
     )
 
 
@@ -39,6 +40,7 @@ async def create_user(payload: UserCreate, actor: User = Depends(require_superad
         login=payload.login,
         hashed_password=hash_password(payload.password),
         is_superadmin=payload.is_superadmin,
+        phone=payload.phone or None,
     )
     await log_operator(actor, "user.create", f"user {user.login}",
                        {"is_superadmin": user.is_superadmin})
@@ -76,6 +78,9 @@ async def update_user(
     if payload.is_superadmin is not None:
         user.is_superadmin = payload.is_superadmin
         changes["is_superadmin"] = payload.is_superadmin
+    if "phone" in payload.model_fields_set:
+        user.phone = payload.phone or None
+        changes["phone"] = user.phone
     await user.save()
     await log_operator(current, "user.update", f"user {user.login}", changes)
     return _user_out(user)

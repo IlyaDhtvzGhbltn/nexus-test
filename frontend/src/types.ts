@@ -21,6 +21,7 @@ export interface User {
   is_active: boolean;
   is_superadmin: boolean;
   created_at: string;
+  phone: string | null;
 }
 
 export type RepoType = 'hosted' | 'proxy' | 'hybrid';

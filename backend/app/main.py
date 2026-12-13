@@ -11,6 +11,7 @@ from tortoise.contrib.fastapi import RegisterTortoise
 from app import events
 from app.config import get_settings
 from app.db import TORTOISE_ORM
+from app.migrations import apply_schema_patches
 from app.models import DownloadAuditLog, OperatorAuditLog
 from app.routers import audit, auth, npm, repositories, security, users
 from app.seed import seed_initial_data
@@ -39,6 +40,7 @@ async def _audit_cleanup_loop() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     async with RegisterTortoise(app, config=TORTOISE_ORM, generate_schemas=True):
+        await apply_schema_patches()
         await seed_initial_data()
         cleanup_task = asyncio.create_task(_audit_cleanup_loop())
         try:

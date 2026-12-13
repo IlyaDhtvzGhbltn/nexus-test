@@ -5,7 +5,7 @@ import type { User } from './types';
 interface AuthState {
   user: User | null;
   loading: boolean;
-  login: (login: string, password: string) => Promise<void>;
+  login: (login: string, password: string, code?: string) => Promise<'ok' | 'code_required'>;
   logout: () => void;
 }
 
@@ -27,12 +27,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .finally(() => setLoading(false));
   }, []);
 
-  const login = async (loginName: string, password: string) => {
+  const login = async (loginName: string, password: string, code?: string) => {
     const form = new URLSearchParams({ username: loginName, password });
+    if (code) form.set('code', code);
     const { data } = await api.post('/api/auth/login', form);
+    if (data.two_factor_required) return 'code_required' as const;
     localStorage.setItem(TOKEN_KEY, data.access_token);
     const me = await api.get<User>('/api/auth/me');
     setUser(me.data);
+    return 'ok' as const;
   };
 
   const logout = () => {

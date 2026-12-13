@@ -67,6 +67,8 @@ services:
       INITIAL_ADMIN_LOGIN: ${INITIAL_ADMIN_LOGIN:-admin}
       # Без пароля длиной >=12 суперадмин не будет создан
       INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:?set INITIAL_ADMIN_PASSWORD in .env}
+      TDMVERIFY_URL: ${TDMVERIFY_URL:-}
+      TDMVERIFY_KEY: ${TDMVERIFY_KEY:-}
     ports:
       - "8000:8000"
     volumes:

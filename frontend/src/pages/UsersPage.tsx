@@ -32,6 +32,7 @@ interface EditorState {
   password: string;
   isActive: boolean;
   isSuperadmin: boolean;
+  phone: string;
 }
 
 const emptyEditor: EditorState = {
@@ -40,6 +41,7 @@ const emptyEditor: EditorState = {
   password: '',
   isActive: true,
   isSuperadmin: false,
+  phone: '',
 };
 
 export default function UsersPage() {
@@ -62,12 +64,14 @@ export default function UsersPage() {
           login: editor.login,
           password: editor.password,
           is_superadmin: editor.isSuperadmin,
+          phone: editor.phone || null,
         });
       } else {
         await api.patch(`/api/users/${editor.user.id}`, {
           password: editor.password || null,
           is_active: editor.isActive,
           is_superadmin: editor.isSuperadmin,
+          phone: editor.phone || null,
         });
       }
       setEditor(null);
@@ -105,6 +109,7 @@ export default function UsersPage() {
           <TableHead>
             <TableRow>
               <TableCell>Login</TableCell>
+              <TableCell>Phone</TableCell>
               <TableCell>Superadmin</TableCell>
               <TableCell>Active</TableCell>
               <TableCell align="right">Actions</TableCell>
@@ -114,6 +119,7 @@ export default function UsersPage() {
             {users.map((user) => (
               <TableRow key={user.id}>
                 <TableCell>{user.login}</TableCell>
+                <TableCell>{user.phone ?? '—'}</TableCell>
                 <TableCell>
                   {user.is_superadmin && <Chip label="superadmin" size="small" color="primary" />}
                 </TableCell>
@@ -127,6 +133,7 @@ export default function UsersPage() {
                         password: '',
                         isActive: user.is_active,
                         isSuperadmin: user.is_superadmin,
+                        phone: user.phone ?? '',
                       })
                     }
                   >
@@ -166,6 +173,14 @@ export default function UsersPage() {
               margin="normal"
               value={editor.password}
               onChange={(e) => setEditor({ ...editor, password: e.target.value })}
+            />
+            <TextField
+              label="Phone (for two-factor auth via TDM)"
+              fullWidth
+              margin="normal"
+              placeholder="+7 999 123-45-67"
+              value={editor.phone}
+              onChange={(e) => setEditor({ ...editor, phone: e.target.value })}
             />
             <FormControlLabel
               control={

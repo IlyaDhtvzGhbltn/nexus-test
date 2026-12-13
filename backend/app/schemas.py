@@ -35,12 +35,14 @@ class UserCreate(BaseModel):
     login: str = Field(min_length=2, max_length=64)
     password: str = Field(min_length=4, max_length=128)
     is_superadmin: bool = False
+    phone: str | None = Field(default=None, max_length=32)
 
 
 class UserUpdate(BaseModel):
     password: str | None = Field(default=None, min_length=4, max_length=128)
     is_active: bool | None = None
     is_superadmin: bool | None = None
+    phone: str | None = Field(default=None, max_length=32)
 
 
 class UserOut(BaseModel):
@@ -49,6 +51,17 @@ class UserOut(BaseModel):
     is_active: bool
     is_superadmin: bool
     created_at: datetime
+    phone: str | None = None
+
+
+class PasswordResetSend(BaseModel):
+    login: str = Field(min_length=1, max_length=64)
+
+
+class PasswordResetConfirm(BaseModel):
+    login: str = Field(min_length=1, max_length=64)
+    code: str = Field(min_length=1, max_length=16)
+    new_password: str = Field(min_length=4, max_length=128)
 
 
 # --- Назначение ролей на репозиторий --------------------------------------------
