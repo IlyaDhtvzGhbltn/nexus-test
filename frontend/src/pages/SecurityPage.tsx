@@ -245,16 +245,18 @@ export default function SecurityPage() {
                           <GroupIcon sx={{ fontSize: 16, color: '#62A744' }} />
                         </IconButton>
                       </Tooltip>
-                      <Tooltip title="Add to whitelist">
-                        <IconButton
-                          size="small"
-                          onClick={() =>
-                            setWlDialog({ pkg: v.package_name, version: v.version, reason: '' })
-                          }
-                        >
-                          <BrandIcon name="plus" size={16} />
-                        </IconButton>
-                      </Tooltip>
+                      {v.quarantine_status !== 'WHITELISTED' && (
+                        <Tooltip title="Add to whitelist">
+                          <IconButton
+                            size="small"
+                            onClick={() =>
+                              setWlDialog({ pkg: v.package_name, version: v.version, reason: '' })
+                            }
+                          >
+                            <BrandIcon name="plus" size={16} />
+                          </IconButton>
+                        </Tooltip>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}
