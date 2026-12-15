@@ -166,7 +166,7 @@ export default function RepositoriesPage() {
               <TableCell>Name</TableCell>
               <TableCell>Type</TableCell>
               <TableCell>Upstream URL</TableCell>
-              <TableCell>Overwrite</TableCell>
+              <TableCell align="center">Overwrite</TableCell>
               <TableCell>Endpoint</TableCell>
               <TableCell align="right">Actions</TableCell>
             </TableRow>
@@ -185,7 +185,7 @@ export default function RepositoriesPage() {
                   />
                 </TableCell>
                 <TableCell>{repo.upstream_url ?? '—'}</TableCell>
-                <TableCell>
+                <TableCell align="center">
                   {repo.type !== 'proxy' ? (
                     <Tooltip title="Allow overwriting existing versions (requires UPDATE permission)">
                       <Checkbox

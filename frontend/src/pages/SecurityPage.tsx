@@ -226,19 +226,19 @@ export default function SecurityPage() {
                     </TableCell>
                     <TableCell>{v.last_scanned_at ? fmt(v.last_scanned_at) : 'never'}</TableCell>
                     <TableCell align="right">
-                      {v.quarantine_status !== 'WHITELISTED' && (
-                        <>
-                          <Tooltip title="Mark CLEAN (false positive)">
-                            <IconButton size="small" onClick={() => setStatus(v, 'CLEAN')}>
-                              <BrandIcon name="check" size={16} />
-                            </IconButton>
-                          </Tooltip>
-                          <Tooltip title="Quarantine (block downloads)">
-                            <IconButton size="small" onClick={() => setStatus(v, 'QUARANTINED')}>
-                              <BrandIcon name="cross" size={16} />
-                            </IconButton>
-                          </Tooltip>
-                        </>
+                      {!['WHITELISTED', 'CLEAN'].includes(v.quarantine_status) && (
+                        <Tooltip title="Mark CLEAN (false positive)">
+                          <IconButton size="small" onClick={() => setStatus(v, 'CLEAN')}>
+                            <BrandIcon name="check" size={16} />
+                          </IconButton>
+                        </Tooltip>
+                      )}
+                      {!['WHITELISTED', 'QUARANTINED'].includes(v.quarantine_status) && (
+                        <Tooltip title="Quarantine (block downloads)">
+                          <IconButton size="small" onClick={() => setStatus(v, 'QUARANTINED')}>
+                            <BrandIcon name="cross" size={16} />
+                          </IconButton>
+                        </Tooltip>
                       )}
                       <Tooltip title="Who downloaded this version">
                         <IconButton size="small" onClick={() => showAffected(v)}>
